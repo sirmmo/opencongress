@@ -127,11 +127,13 @@ export async function loadGame(read, opts = {}) {
     name: text(x.name), adjective: text(x.adjective) || text(x.name), envoy: text(x.envoy), envoys: text(x.envoys), title: text(x.title),
     colour: x.colour || '#777777', major: x.major !== false, rank: x.rank ?? 99, money: x.money ?? 30, opinion: x.opinion ?? 55,
     reputation: x.reputation ?? G.reputation.start, persona: text(x.persona), claims: list(x.claims), capital: x.capital || null,
-    seal: x.seal || '', draw: x.draw ?? null, note: text(x.note), mediator: !!x.mediator, source: x.source || '',
+    seal: x.seal || '', draw: x.draw ?? null, note: text(x.note), mediator: !!x.mediator, source: x.source || '', playable: x.major !== false || !!x.playable,
   }));
   G.order = Object.values(G.powers).sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id)).map((p) => p.id);
   G.majors = G.order.filter((p) => G.powers[p].major);
   G.minors = G.order.filter((p) => !G.powers[p].major);
+  // The powers people may play: the major powers, then any minor marked playable (for tables of 6 to 8).
+  G.players = [...G.majors, ...G.minors.filter((p) => G.powers[p].playable)];
   if (G.majors.length < 2) errors.push('scenario.toml: a scenario needs at least two major powers ([[power]] with major = true)');
 
   G.fronts = declare('front', (x, it) => {
@@ -212,7 +214,7 @@ export async function loadGame(read, opts = {}) {
     const pool = Object.values(G.objectives).filter((o) => o.power === p.id);
     p.pool = pool.map((o) => o.id);
     p.fixed = pool.filter((o) => o.fixed).map((o) => o.id);
-    const draw = p.draw ?? (p.major ? G.hand.draw : 0);
+    const draw = p.draw ?? (p.major ? G.hand.draw : p.playable ? 1 : 0);
     p.drawCount = Math.min(draw, pool.filter((o) => !o.fixed && o.draw > 0).length);
     if (p.major && !pool.length) errors.push(`scenario.toml: power ${p.id} has no objectives`);
   }

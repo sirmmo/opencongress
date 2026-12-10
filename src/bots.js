@@ -200,7 +200,7 @@ export function decide(G, S, ctx) {
   const st = stream(S, p);
   const cmds = [];
   const letters = [];
-  const major = G.powers[p].major;
+  const major = G.powers[p].playable;
 
   if (S.phase === 'talks') {
     // Promises received and broken: denounce them.
@@ -236,7 +236,7 @@ export function decide(G, S, ctx) {
         cmds.push({ t: 'act', p, a: 'ball', guests: blockers.slice(0, G.actions.ball.guests) });
       }
       if (S.toggles.spies && me.money > G.actions.spy.cost * 2 && rand(st) < L.spend * 0.5) {
-        const rivals = G.majors.filter((q) => q !== p).map((q) => ({ q, n: S.packages.filter((k) => k.by === p && k.sigs[q] === false).length + (blockers.includes(q) ? 1 : 0) }))
+        const rivals = G.players.filter((q) => q !== p).map((q) => ({ q, n: S.packages.filter((k) => k.by === p && k.sigs[q] === false).length + (blockers.includes(q) ? 1 : 0) }))
           .sort((a, b) => b.n - a.n || G.order.indexOf(a.q) - G.order.indexOf(b.q));
         if (rivals.length) cmds.push({ t: 'act', p, a: 'spy', target: rivals[0].q });
       }
@@ -277,7 +277,7 @@ export function decide(G, S, ctx) {
     }
   }
 
-  if (S.phase === 'plenary' && major && me.ratify === null) {
+  if (S.phase === 'plenary' && G.powers[p].major && me.ratify === null) {
     const treaty = handShare(G, ctx.hand, new Set(S.treaty)) * 100;
     const war = handShare(G, ctx.hand, warTreaty(G, S)) * 100 * G.score.collapse_share - G.score.collapse_penalty;
     cmds.push({ t: 'ratify', p, yes: treaty >= war - 2 || rand(st) > L.renege * 2 });

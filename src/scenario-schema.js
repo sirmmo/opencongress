@@ -73,7 +73,7 @@ export const SCHEMA = {
           id, name: text, adjective: text, envoy: text, envoys: text, title: text, colour: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
           major: { type: 'boolean' }, rank: { type: 'integer' }, money: num, opinion: { type: 'number', minimum: 0, maximum: 100 },
           reputation: { type: 'number', minimum: 0, maximum: 100 }, persona: text, claims: ids, capital: id, seal: { type: 'string' },
-          draw: { type: 'integer', minimum: 0, maximum: 12 }, note: text, mediator: { type: 'boolean' }, source: { type: 'string' },
+          draw: { type: 'integer', minimum: 0, maximum: 12 }, note: text, mediator: { type: 'boolean' }, source: { type: 'string' }, playable: { type: 'boolean' },
         },
       },
     },

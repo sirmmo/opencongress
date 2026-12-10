@@ -153,7 +153,7 @@ export class LocalCongress {
 
 /** A whole congress with bots in every seat, for the simulator and the tests. */
 export function simulate(G, setup = {}) {
-  const seats = Object.fromEntries(G.majors.map((p) => [p, 'bot']));
+  const seats = Object.fromEntries(G.players.map((p) => [p, 'bot']));
   const c = new LocalCongress(G, { ...setup, seats }).start();
   c.run(5000);
   return c;

@@ -104,7 +104,7 @@ export class OnlineCongress {
   /** The host starts the congress with the seats claimed so far (the others are bots). */
   begin(setup) {
     const seats = {};
-    for (const p of this.G.majors) seats[p] = this.seatOwner[p] ? 'human' : 'bot';
+    for (const p of this.G.players) seats[p] = this.seatOwner[p] ? 'human' : 'bot';
     this.rt.send('begin', { setup: { ...setup, seats } });
   }
 

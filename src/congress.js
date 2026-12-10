@@ -150,12 +150,12 @@ export function createCongress(G, setup = {}) {
     seats: {}, powers: {}, regions: {}, fronts: {},
     drafts: [], packages: [], treaty: [], slots: {},
     clock: 0, stalled: 0, owe: {}, affinity: {}, calls: [], balls: [], mail: [], promises: [], intel: [],
-    acted: {}, precedence: [...G.majors], log: [], vars: {}, fired: {}, deal: null, n: 0,
+    acted: {}, precedence: [...G.players], log: [], vars: {}, fired: {}, deal: null, n: 0,
     collapsed: false, concluded: false, result: null, deadline: 0,
   };
   for (const p of G.order) {
     const P = G.powers[p];
-    S.seats[p] = P.major ? (setup.seats?.[p] || 'bot') : 'bot';
+    S.seats[p] = P.playable ? (setup.seats?.[p] || 'bot') : 'bot';
     S.powers[p] = { money: P.money, opinion: P.opinion, reputation: P.reputation, exhaustion: 0, commit: null, salt: null, hand: null, tampered: false, done: false, ratify: null };
     S.owe[p] = {};
     S.affinity[p] = {};
@@ -205,7 +205,7 @@ export function apply(G, S, cmd) {
       return { ok: true };
     }
     case 'seat': {
-      if (!['human', 'bot'].includes(cmd.as) || !G.powers[p].major) return no('seat');
+      if (!['human', 'bot'].includes(cmd.as) || !G.powers[p].playable) return no('seat');
       S.seats[p] = cmd.as;
       return { ok: true };
     }
@@ -231,7 +231,7 @@ export function apply(G, S, cmd) {
     }
     case 'propose': {
       if (S.phase !== 'talks') return no('phase');
-      if (!G.powers[p].major) return no('minor');
+      if (!G.powers[p].playable) return no('minor');
       if (S.drafts.filter((d) => d.by === p).length >= G.agenda.per_power) return no('per-power');
       const clauses = Array.isArray(cmd.clauses) ? cmd.clauses.map(String) : [];
       const why = packageProblem(G, S, clauses);
@@ -451,17 +451,17 @@ function startRound(G, S, ts) {
   // Precedence: by rank until the treaty settles precedence, then in turn; in turn throughout
   // when the protocol toggle is off.
   const fair = !S.toggles.precedence || S.treaty.some((id) => G.clauses[id].kind === 'precedence');
-  const base = [...G.majors];
+  const base = [...G.players];
   if (fair) { const k = (S.round - 1) % base.length; S.precedence = [...base.slice(k), ...base.slice(0, k)]; } else S.precedence = base;
   setPhase(S, 'talks', ts);
   logIt(S, 'session', { round: S.round });
   runHook(G, S, 'round');
   if (S.toggles.letters) {
     const A = G.actions.letters;
-    for (const p of G.majors) {
+    for (const p of G.players) {
       const n = (A.per_round || 0) + (A.bonus?.[p] || 0);
       for (let i = 0; i < n; i++) {
-        const others = G.majors.filter((q) => q !== p);
+        const others = G.players.filter((q) => q !== p);
         const target = others[Math.floor(rand(S) * others.length)];
         S.intel.push({ n: S.intel.length, by: p, target, kind: 'letter', round: S.round, hash: null });
       }
@@ -537,7 +537,7 @@ function resolve(G, S) {
       const c = G.clauses[id];
       S.treaty.push(id);
       S.slots[c.slot] = id;
-      if (TERRITORIAL.includes(c.kind)) S.regions[c.region].treaty = { to: c.to, part: c.part, clause: id };
+      if (TERRITORIAL.includes(c.kind)) for (const r of c.regions) S.regions[r].treaty = { to: c.to, part: c.part, clause: id };
       for (const p of G.order) {
         const v = publicValue(G, c, p);
         if (v && S.toggles.opinion) S.powers[p].opinion = clamp(r1(S.powers[p].opinion + v * G.opinion.per_point), 0, 100);
@@ -574,7 +574,7 @@ function resolve(G, S) {
     S.stalled++;
     if (S.toggles.war_clock) {
       S.clock = r1(S.clock + G.war.speed * S.speed);
-      for (const p of G.majors) {
+      for (const p of G.players) {
         const me = S.powers[p];
         const troops = Object.values(S.regions).reduce((s, r) => s + (r.forces[p] || 0), 0);
         me.money = r1(me.money - G.war.stall_money * S.speed - G.war.upkeep * troops);
@@ -798,7 +798,7 @@ export function scoreCongress(G, S, hands) {
     const s = {
       objectives, base: r1(base * 100),
       collapse: S.collapsed ? -r1(base * 100 * (1 - G.score.collapse_share)) - G.score.collapse_penalty : 0,
-      durable: durable && G.powers[p].major ? G.score.durable_bonus : 0,
+      durable: durable && G.powers[p].playable ? G.score.durable_bonus : 0,
       opinion: S.toggles.home_opinion ? r1(((me.opinion - 50) / 50) * G.score.opinion_bonus) : 0,
       refuse: me.ratify === false ? -G.score.refuse_penalty : 0,
       humiliated: humiliated(G, S, p), tampered: me.tampered,
@@ -806,6 +806,6 @@ export function scoreCongress(G, S, hands) {
     s.total = S.powers[p].tampered ? 0 : r1(s.base + s.collapse + s.durable + s.opinion + s.refuse);
     out.powers[p] = s;
   }
-  out.ranking = G.majors.filter((p) => out.powers[p]).sort((a, b) => out.powers[b].total - out.powers[a].total || G.order.indexOf(a) - G.order.indexOf(b));
+  out.ranking = G.players.filter((p) => out.powers[p]).sort((a, b) => out.powers[b].total - out.powers[a].total || G.order.indexOf(a) - G.order.indexOf(b));
   return out;
 }
