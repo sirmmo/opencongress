@@ -61,7 +61,8 @@ test('a collapse scores the war: what each army holds, halved, less the penalty'
   assert.deepEqual([...warTreaty(G, S)].sort(), ['hills-north', 'marsh-east'], 'the occupiers keep what they hold');
   const r = scoreCongress(G, S, { north: ['north-hills'], west: ['west-marsh'] });
   assert.equal(r.powers.north.total, 100 * G.score.collapse_share - G.score.collapse_penalty + r.powers.north.opinion);
-  assert.equal(r.powers.west.total, -G.score.collapse_penalty + r.powers.west.opinion);
+  assert.equal(r.powers.west.total, 0, 'never below nothing');
+  assert.equal(r.powers.west.raw, -G.score.collapse_penalty + r.powers.west.opinion);
   assert.equal(r.durable, false);
 });
 
@@ -76,4 +77,15 @@ test('what the treaty leaves open stays with the occupier, at the status-quo sha
   assert.equal(objectiveShare(G, G.objectives['east-hills-free'], t), 1 - G.score.status_quo, 'avoiding a cession is only half safe while an army stands there');
   S.treaty = ['hills-duchy'];
   assert.equal(treatyFor(G, S).has('hills-north'), false, 'settled: the treaty decides');
+});
+
+test('a score is out of 100: bonuses fill what the instructions missed, never more', async () => {
+  const G = await tiny();
+  const S = createCongress(G, { seed: 1 });
+  S.treaty = ['hills-north', 'wedding'];
+  S.powers.north.opinion = 100;
+  const r = scoreCongress(G, S, { north: ['north-hills', 'north-wedding'] });
+  assert.equal(r.powers.north.base, 100);
+  assert.ok(r.powers.north.raw > 100);
+  assert.equal(r.powers.north.total, 100);
 });

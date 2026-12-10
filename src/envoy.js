@@ -36,8 +36,12 @@ export function letterPrompt(G, S, job) {
     'bot.propose': 'You are proposing the package of clauses below and ask the reader to sign it.',
     'bot.insist': 'You are proposing the package below and, as a negotiating tactic, you overstate how much it matters to you.',
     'bot.agree': 'You accept the reader\'s proposal below and say you will sign it if it is tabled.',
-    'bot.counter': 'You cannot accept the reader\'s proposal as it stands; you counter with the package below.',
+    'bot.counter': 'You cannot accept the reader\'s proposal as it stands, because it gives your sovereign nothing; you will sign it if the clauses you add (listed as "you add") are included.',
     'bot.refuse': 'You decline the reader\'s proposal below, politely and firmly.',
+    'bot.refuse-hurts': 'You decline the reader\'s proposal below because some of its clauses (listed as "it would cost you") harm your sovereign; say so plainly and invite another arrangement.',
+    'bot.refuse-little': 'You decline the reader\'s proposal below because there is nothing in it for your sovereign; invite them to offer something in return.',
+    'bot.reject-hurts': 'You explain why you rejected the reader\'s package below at the signing: some of its clauses (listed as "it would cost you") harm your sovereign.',
+    'bot.reject-little': 'You explain why you rejected the reader\'s package below at the signing: it gave your sovereign nothing; it could be bound to something for you.',
     'bot.ball': 'You invite the reader to a ball you are giving.',
     'bot.threat': 'You warn the reader that your armies are ready, without any explicit threat of a date.',
   }[b.template] || 'You write a short diplomatic letter.';
@@ -57,6 +61,8 @@ export function letterPrompt(G, S, job) {
     `You write to ${named(Q.envoy, 'en') || 'the envoy'} of ${named(Q.name, 'en')}.`,
     decision,
     clauses ? `The clauses:\n${clauses}` : '',
+    (b.hurts || []).length ? `It would cost you:\n${b.hurts.map((id) => `- ${clauseWords(G, id, 'en')}`).join('\n')}` : '',
+    (b.added || []).length ? `You add:\n${b.added.map((id) => `- ${clauseWords(G, id, 'en')}`).join('\n')}` : '',
     b.promise ? 'You give your word to sign it (a promise, not binding until the treaty).' : '',
     (job.history || []).slice(-LIMITS.history).length ? `Earlier letters between you:\n${job.history.slice(-LIMITS.history).map((h) => `${h.from}: ${String(h.text).slice(0, 300)}`).join('\n')}` : '',
   ].filter(Boolean).join('\n\n');
@@ -81,7 +87,7 @@ export function chatBody(messages, model, { structured = true, openrouter = true
 export function relayJob(G, S, job) {
   return {
     scenario: G.scenario.id, round: S.round, roundsMax: S.roundsMax, clock: S.clock,
-    job: { from: job.from, to: job.to, kind: job.kind, lang: job.lang, body: { offer: job.body?.offer || [], template: job.body?.template || '', promise: !!job.body?.promise }, history: (job.history || []).slice(-LIMITS.history).map((h) => ({ from: String(h.from).slice(0, 24), text: String(h.text).slice(0, 300) })) },
+    job: { from: job.from, to: job.to, kind: job.kind, lang: job.lang, body: { offer: job.body?.offer || [], hurts: job.body?.hurts || [], added: job.body?.added || [], template: job.body?.template || '', promise: !!job.body?.promise }, history: (job.history || []).slice(-LIMITS.history).map((h) => ({ from: String(h.from).slice(0, 24), text: String(h.text).slice(0, 300) })) },
   };
 }
 
@@ -89,9 +95,10 @@ export function relayJob(G, S, job) {
 export function checkJob(G, req) {
   const j = req && req.job;
   if (!j || !G.powers[j.from] || !G.powers[j.to] || typeof j.body !== 'object') return null;
-  const offer = Array.isArray(j.body.offer) ? j.body.offer.filter((id) => G.clauses[id]).slice(0, 6) : [];
+  const ids = (x) => (Array.isArray(x) ? x.filter((id) => G.clauses[id]).slice(0, 6) : []);
+  const offer = ids(j.body.offer);
   const S = { round: Math.max(1, Math.min(30, req.round | 0)), roundsMax: Math.max(1, Math.min(30, req.roundsMax | 0)), clock: Number(req.clock) || 0 };
-  return { S, job: { from: j.from, to: j.to, kind: String(j.kind || 'letter'), lang: G.languages.includes(j.lang) || LANGS[j.lang] ? j.lang : G.language, body: { offer, template: String(j.body.template || '').slice(0, 24), promise: !!j.body.promise }, history: Array.isArray(j.history) ? j.history.slice(-LIMITS.history).map((h) => ({ from: String(h.from || '').slice(0, 24), text: String(h.text || '').slice(0, 300) })) : [] } };
+  return { S, job: { from: j.from, to: j.to, kind: String(j.kind || 'letter'), lang: G.languages.includes(j.lang) || LANGS[j.lang] ? j.lang : G.language, body: { offer, hurts: ids(j.body.hurts), added: ids(j.body.added), template: String(j.body.template || '').slice(0, 24), promise: !!j.body.promise }, history: Array.isArray(j.history) ? j.history.slice(-LIMITS.history).map((h) => ({ from: String(h.from || '').slice(0, 24), text: String(h.text || '').slice(0, 300) })) : [] } };
 }
 
 /** The letter's text from a model's answer, checked; or null. */

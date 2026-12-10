@@ -13,7 +13,15 @@
 //   - spends on balls, spies, gifts and favours now and then; ratifies the treaty when it beats war.
 // Levels (scenario [[bot]], defaults in src/game.js): accept (the margin it asks for), patience,
 // bluff, renege, insight, proposals (drafts a session), spend, logroll, noise, help (goodwill
-// towards human players, for the gentle presets).
+// towards human players, for the gentle presets), hold (how long it holds out: the margin falls as
+// brink^hold, so a high hold concedes only at the brink), block (how hard it works against the power
+// visibly ahead), overplay (how much it misjudges the brink: a cunning bot sometimes waits too long).
+//
+// Bargaining, not charity: a bot signs a package only when its net value is clearly positive. What
+// is merely harmless it signs on condition that a package it wants passes too ("I sign 4 if you sign
+// 7"), or it waits; what hurts its aims it binds to a compensation, or rejects. Near the brink (the
+// last sessions, or the war clock near collapse) its margin falls and it concedes. When it refuses
+// a person's offer or package it says why: what would hurt it, or that there is nothing in it for it.
 //
 // Decisions are deterministic for a given state and private context (their randomness is seeded by
 // the congress seed, the power and the phase), so a seeded game replays the same.
@@ -85,6 +93,15 @@ function ground(G, S, p, clauses) {
   return v;
 }
 
+/** Who is visibly ahead: the great power (other than p) with the most public gains in the treaty, if clearly ahead. */
+export function leader(G, S, p) {
+  const gains = G.majors.map((q) => ({ q, v: netPublic(G, S.treaty, q) }));
+  const others = gains.filter((x) => x.q !== p).sort((a, b) => b.v - a.v);
+  if (!others.length) return null;
+  const mean = gains.reduce((s, x) => s + x.v, 0) / gains.length;
+  return others[0].v - mean >= 2 ? others[0].q : null;
+}
+
 /** The bot's whole valuation of a package (points; above its threshold it signs). */
 export function value(G, S, ctx, k) {
   const L = botLevel(G, S, ctx);
@@ -100,17 +117,30 @@ export function value(G, S, ctx, k) {
     if (S.balls.some((b) => b.round === S.round && b.host === k.by && b.guests.includes(p))) u += 1.5;
   }
   if (k.mediator) u += 1.5;
+  // A blocking coalition: what makes the leader stronger is worth less.
+  const lead = L.block ? leader(G, S, p) : null;
+  if (lead) u -= L.block * Math.max(0, netPublic(G, k.clauses, lead));
   if (S.calls.some((c) => c.target === p && c.pkg === k.id)) u += 3;
   if ((ctx.promised || []).some((pr) => pr.terms.k === 'sign' && (pr.terms.pkg === k.id || (pr.terms.clauses || []).every((c) => k.clauses.includes(c))))) u += 8 * (1 - L.renege * 3);
   return u;
 }
 
-/** The margin a bot asks for: falls as the congress runs out and the war comes closer. */
+/** How close the brink seems (0 to 1): the last session, or the war clock at collapse. A bot that overplays misjudges it. */
+export function brink(G, S, ctx) {
+  const L = botLevel(G, S, ctx);
+  const time = S.roundsMax > 1 ? (S.round - 1) / (S.roundsMax - 1) : 1;
+  const misjudge = L.overplay ? rand(stream(S, ctx.p, 'brink')) * L.overplay : 0;
+  const war = S.toggles.war_clock ? Math.max(0, S.clock - misjudge * G.war.collapse_at) / G.war.collapse_at : 0;
+  const tired = (S.powers[ctx.p].exhaustion || 0) * 0.03;
+  return Math.max(0, Math.min(1, Math.max(time - misjudge * 0.5, war) + tired));
+}
+
+/** The margin a bot asks for: high while there is time, falling as brink^hold, and below zero at the brink. */
 export function threshold(G, S, ctx) {
   const L = botLevel(G, S, ctx);
-  const pressure = Math.min(1.5, (S.round / S.roundsMax) + (S.toggles.war_clock ? S.clock / G.war.collapse_at : 0) + (S.powers[ctx.p].exhaustion || 0) * 0.05);
+  const b = brink(G, S, ctx);
   const minor = !G.powers[ctx.p].major;
-  return L.accept * 20 - pressure * 6 - (minor ? 6 : 0);
+  return L.accept * 20 * (1 - b ** (L.hold || 1)) - b * 4 - (minor ? 5 : 0);
 }
 
 /** A guess at what another power thinks of a set of clauses (points-like), from public signs and intel. */
@@ -187,16 +217,21 @@ export function answerOffer(G, S, ctx, from, clauses) {
   const k = { clauses, by: from };
   const u = value(G, S, ctx, k);
   const t = threshold(G, S, ctx);
-  if (u >= t - 2) return { answer: 'agree', clauses, promise: { k: 'sign', clauses, due: S.round + 1 } };
-  // A counter-offer: add what it wants most that the other may bear.
+  if (u >= t) return { answer: 'agree', clauses, promise: { k: 'sign', clauses, due: S.round + 1 } };
+  const hurts = clauses.filter((id) => gain(G, S, ctx.hand, [id]) < -0.5 || publicValue(G, G.clauses[id], ctx.p) < 0);
+  // A counter-offer: add what it wants most that the other may bear (reciprocity).
   const open = Object.values(G.clauses).filter((c) => clauseOn(G, S, c.id) && !S.slots[c.slot] && !clauses.some((x) => G.clauses[x].slot === c.slot));
+  const keep = clauses.filter((id) => !hurts.includes(id) || clauses.length === 1);
   const best = open.map((c) => ({ id: c.id, g: gain(G, S, ctx.hand, [c.id]), o: guess(G, S, ctx, from, [c.id]) }))
-    .filter((x) => x.g > 0 && x.o > -4).sort((a, b) => b.g - a.g)[0];
-  if (best && clauses.length < G.agenda.max_clauses) {
-    const more = [...clauses, best.id];
-    if (!packageProblem(G, { ...S, drafts: [] }, more) && value(G, S, ctx, { clauses: more, by: from }) >= t - 2) return { answer: 'counter', clauses: more };
+    .filter((x) => x.g > 0 && x.o > -4).sort((a, b) => b.g - a.g);
+  for (const base of [clauses, keep]) {
+    for (const b of best.slice(0, 3)) {
+      if (base.length >= G.agenda.max_clauses) break;
+      const more = [...base, b.id];
+      if (!packageProblem(G, { ...S, drafts: [] }, more) && value(G, S, ctx, { clauses: more, by: from }) >= t) return { answer: 'counter', clauses: more, added: [b.id], hurts };
+    }
   }
-  return { answer: 'refuse' };
+  return { answer: 'refuse', hurts, little: !hurts.length };
 }
 
 /**
@@ -223,7 +258,8 @@ export function decide(G, S, ctx) {
       if (m.round !== S.round || m.answered || !m.body || !Array.isArray(m.body.offer)) continue;
       m.answered = true;
       const a = answerOffer(G, S, ctx, m.from, m.body.offer);
-      letters.push({ to: [m.from], kind: 'reply', body: { reply: a.answer, offer: a.clauses || m.body.offer, re: m.n, template: `bot.${a.answer}`, promise: a.promise || null } });
+      const template = a.answer === 'refuse' ? (a.little ? 'bot.refuse-little' : 'bot.refuse-hurts') : `bot.${a.answer}`;
+      letters.push({ to: [m.from], kind: 'reply', body: { reply: a.answer, offer: a.clauses || m.body.offer, re: m.n, template, promise: a.promise || null, hurts: a.hurts || [], added: a.added || [] } });
     }
     if (major) {
       const drafts = plan(G, S, ctx, L.proposals + 1);
@@ -278,29 +314,40 @@ export function decide(G, S, ctx) {
     const t = threshold(G, S, ctx);
     const mine = toSign(S, p);
     const vals = new Map(S.packages.filter((k) => k.status === 'pending').map((k) => [k.id, value(G, S, ctx, k) + (rand(st) * 2 - 1) * L.noise * 4]));
+    const b = brink(G, S, ctx);
     for (const k of mine) {
       const u = vals.get(k.id);
       const net = netPublic(G, k.clauses, p);
       const canSign = !(net < 0 && -net > capacity(G, S, p));
+      // Clearly worth it: sign. (A threshold that is high early and falls at the brink.)
       if (u >= t && canSign) { cmds.push({ t: 'sign', p, pkg: k.id }); continue; }
-      // What costs it nothing it signs, unless the proposer is an enemy: diplomats trade goodwill.
-      const own = gain(G, S, ctx.hand, k.clauses) - optionLoss(G, S, ctx.hand, k.clauses, L) + Math.min(0, netPublic(G, k.clauses, p));
-      if (canSign && Math.abs(own) < 1 && !(k.by && (S.affinity[p][k.by] || 0) < -3)) { cmds.push({ t: 'sign', p, pkg: k.id }); continue; }
-      // A package deal: sign this if a package it likes, which the proposer must sign, passes too.
-      if (canSign && S.toggles.package_deals && u >= t - 6 * Math.max(0.5, L.logroll)) {
-        const partner = S.packages.find((q) => q.id !== k.id && q.status === 'pending' && vals.get(q.id) > Math.max(2, t - u) && k.by && q.signers.includes(k.by));
+      // Not enough on its own: bind it to a package it wants, which the proposer must sign too.
+      if (canSign && S.toggles.package_deals && k.by && u >= t - 12 * Math.max(0.4, L.logroll)) {
+        const partner = S.packages
+          .filter((q) => q.id !== k.id && q.status === 'pending' && q.signers.includes(k.by) && (vals.get(q.id) ?? -99) > 2 && u + vals.get(q.id) >= t)
+          .sort((a, c) => vals.get(c.id) - vals.get(a.id))[0];
         if (partner) { cmds.push({ t: 'sign', p, pkg: k.id, if: [partner.id] }); continue; }
       }
-      // Reneging: a promise it made to sign this, broken when the cost is high (hard bots).
+      // What hurts its aims, or a session too late to wait: reject it; otherwise wait and see.
       const last = S.round >= S.roundsMax;
-      if (u < t - 4 || last || !canSign) cmds.push({ t: 'reject', p, pkg: k.id });
+      if (u < t - 6 * (1 - b) - 2 || last || !canSign) {
+        cmds.push({ t: 'reject', p, pkg: k.id });
+        // Tell a person why (once a package): what hurts, or that there is nothing in it.
+        if (k.by && S.seats[k.by] === 'human' && !letters.some((l) => l.to[0] === k.by)) {
+          const hurts = k.clauses.filter((id) => gain(G, S, ctx.hand, [id]) < -0.5 || publicValue(G, G.clauses[id], p) < 0);
+          letters.push({ to: [k.by], kind: 'reply', body: { reply: 'reject', offer: k.clauses, pkg: k.id, template: hurts.length ? 'bot.reject-hurts' : 'bot.reject-little', hurts } });
+        }
+      }
     }
   }
 
   if (S.phase === 'plenary' && G.powers[p].major && me.ratify === null) {
     const treaty = handShare(G, ctx.hand, treatyFor(G, S)) * 100;
     const war = handShare(G, ctx.hand, warTreaty(G, S)) * 100 * G.score.collapse_share - G.score.collapse_penalty;
-    cmds.push({ t: 'ratify', p, yes: treaty >= war - 2 || rand(st) > L.renege * 2 });
+    // A cunning envoy that feels cheated may overplay its hand and refuse: the war it risks is real.
+    const lead = leader(G, S, p);
+    const sore = lead && netPublic(G, S.treaty, p) < netPublic(G, S.treaty, lead) - 6;
+    cmds.push({ t: 'ratify', p, yes: treaty >= war - 2 && !(sore && rand(st) < (L.overplay || 0)) });
   }
   return { cmds, letters };
 }

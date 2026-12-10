@@ -49,7 +49,7 @@ export function dealHand(G, power, seedHex) {
   const hand = [...P.fixed];
   const pool = P.pool.filter((id) => !G.objectives[id].fixed && G.objectives[id].draw > 0);
   for (let i = 0; i < P.drawCount && pool.length; i++) {
-    const k = weighted(st, pool.map((id) => G.objectives[id].draw));
+    const k = weighted(st, pool.map((id) => G.objectives[id].drawWeight ?? G.objectives[id].draw));
     hand.push(pool[k]);
     pool.splice(k, 1);
   }
@@ -825,7 +825,10 @@ export function scoreCongress(G, S, hands) {
       refuse: me.ratify === false ? -G.score.refuse_penalty : 0,
       humiliated: humiliated(G, S, p), tampered: me.tampered,
     };
-    s.total = S.powers[p].tampered ? 0 : r1(s.base + s.collapse + s.durable + s.opinion + s.refuse);
+    // Out of 100: the bonuses can make up what the instructions missed, never overflow it; a
+    // collapse cannot take a score below nothing.
+    s.raw = r1(s.base + s.collapse + s.durable + s.opinion + s.refuse);
+    s.total = S.powers[p].tampered ? 0 : clamp(s.raw, 0, 100);
     out.powers[p] = s;
   }
   // Ranked: the great powers, and any lesser state a person played (bots' small states are listed apart).

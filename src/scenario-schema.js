@@ -49,7 +49,7 @@ export const SCHEMA = {
         par: num, refuse_penalty: num, status_quo: { type: 'number', minimum: 0, maximum: 1 },
       },
     },
-    hand: { type: 'object', additionalProperties: false, properties: { draw: { type: 'integer', minimum: 0, maximum: 12 } } },
+    hand: { type: 'object', additionalProperties: false, properties: { draw: { type: 'integer', minimum: 0, maximum: 12 }, conflict: { type: 'number', minimum: 1 } } },
     agenda: {
       type: 'object', additionalProperties: false,
       properties: {
@@ -169,7 +169,7 @@ export const SCHEMA = {
         type: 'object', required: ['id'], additionalProperties: false,
         properties: {
           id, name: text, accept: num, patience: num, bluff: num, renege: num, insight: num, proposals: { type: 'integer', minimum: 0 },
-          spend: num, logroll: num, noise: num, help: num,
+          spend: num, logroll: num, noise: num, help: num, hold: num, block: num, overplay: num,
         },
       },
     },

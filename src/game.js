@@ -34,7 +34,7 @@ export const DEFAULTS = {
   scenario: { language: 'en', languages: ['en'], rounds: 8, calendar: [], seats_min: 1, seats_max: 8, style: 'plain', year: 0, map: '' },
   war: { resume_at: 2, collapse_at: 8, speed: 1, stall_money: 2, stall_opinion: 3, stall_exhaustion: 1, shift: 0.25, final_rounds: 3, upkeep: 0.25, progress: 1 },
   score: { durable_bonus: 5, humiliation: 6, opinion_bonus: 5, collapse_penalty: 15, collapse_share: 0.5, par: 50, refuse_penalty: 5, status_quo: 0.5 },
-  hand: { draw: 3 },
+  hand: { draw: 3, conflict: 1 },
   agenda: { per_round: 6, per_power: 2, max_clauses: 3, lapse: 2, events_per_round: 1 },
   opinion: { per_point: 2, floor: 10, step: 8, ball: 1, bribe_found: 6 },
   reputation: { start: 60, broken: 15, false_accusation: 5, ingratitude: 4, bribe_found: 10, spy_caught: 6, refuse_treaty: 8 },
@@ -47,9 +47,9 @@ export const DEFAULTS = {
     letters: { per_round: 1, bonus: {} },
   },
   bot: {
-    easy: { accept: 0.2, patience: 0.45, bluff: 0, renege: 0, insight: 0.3, proposals: 1, spend: 0.2, logroll: 0.5, noise: 0.6, help: 0.6 },
-    normal: { accept: 0.3, patience: 0.5, bluff: 0.1, renege: 0.05, insight: 0.6, proposals: 2, spend: 0.4, logroll: 1, noise: 0.25, help: 0.2 },
-    hard: { accept: 0.35, patience: 0.55, bluff: 0.2, renege: 0.12, insight: 0.9, proposals: 2, spend: 0.6, logroll: 1.2, noise: 0.08, help: 0 },
+    easy: { accept: 0.3, patience: 0.4, bluff: 0, renege: 0, insight: 0.3, proposals: 1, spend: 0.2, logroll: 0.6, noise: 0.6, help: 0.6, hold: 1, block: 0.1, overplay: 0 },
+    normal: { accept: 0.55, patience: 0.5, bluff: 0.1, renege: 0.05, insight: 0.6, proposals: 2, spend: 0.4, logroll: 1, noise: 0.25, help: 0.2, hold: 2.5, block: 0.5, overplay: 0.03 },
+    hard: { accept: 0.6, patience: 0.6, bluff: 0.2, renege: 0.12, insight: 0.9, proposals: 2, spend: 0.6, logroll: 1.2, noise: 0.08, help: 0, hold: 3.5, block: 0.9, overplay: 0.12 },
   },
 };
 
@@ -210,6 +210,21 @@ export async function loadGame(read, opts = {}) {
       name: text(x.name), hint: text(x.hint), source: x.source || '',
     };
   });
+  // Objectives that collide with another power's (a clause one wants and another avoids, or two
+  // clauses of one slot wanted by different powers) are drawn [hand] conflict times as often.
+  const wants = new Map(); const fears = new Map();
+  for (const o of Object.values(G.objectives)) {
+    for (const f of o.forms) { const c = G.clauses[f.clause]; if (!c) continue; (wants.get(c.slot) || wants.set(c.slot, []).get(c.slot)).push({ p: o.power, c: c.id }); }
+    for (const f of o.avoid) (fears.get(f.clause) || fears.set(f.clause, []).get(f.clause)).push(o.power);
+  }
+  for (const o of Object.values(G.objectives)) {
+    const clash = o.forms.some((f) => {
+      const c = G.clauses[f.clause];
+      return c && ((fears.get(c.id) || []).some((q) => q !== o.power) || (wants.get(c.slot) || []).some((x) => x.p !== o.power && x.c !== c.id));
+    }) || o.avoid.some((f) => (wants.get(G.clauses[f.clause]?.slot) || []).some((x) => x.p !== o.power && x.c === f.clause));
+    o.clash = clash;
+    o.drawWeight = o.draw * (clash ? G.hand.conflict : 1);
+  }
   for (const p of Object.values(G.powers)) {
     const pool = Object.values(G.objectives).filter((o) => o.power === p.id);
     p.pool = pool.map((o) => o.id);
