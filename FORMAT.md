@@ -83,7 +83,8 @@ forms, it starts at 1. A power's score is the weighted share of its hand × 100,
   the most fought-over `compromise` clause still open.
 - Toggle: `id`, `default`, `group`, `needs`, `name`, `about`. The engine's own toggles: favours,
   bribes, marriages, spies, letters, opinion, balls, precedence, mediators, threats, durable,
-  home_opinion, war_clock, front, events, plenary, package_deals, open_aims, hints, promises, llm, timers.
+  home_opinion, war_clock, front, events, plenary, package_deals, open_aims, hints, promises, llm, timers,
+  guide (the rules ignore it: it tells a game's interface to show new players what to do next).
 - Preset: `id`, `name`, `about`, `toggles`, `difficulty`, `rounds`, `speed`, `timer`.
 - Bot level (overrides the defaults easy, normal, hard): `accept`, `patience`, `bluff`, `renege`,
   `insight`, `proposals`, `spend`, `logroll`, `noise`, `help`.

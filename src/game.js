@@ -59,7 +59,7 @@ export const ENGINE_TOGGLES = [
   ['opinion', 'influence'], ['balls', 'influence'], ['precedence', 'influence'], ['mediators', 'influence'], ['threats', 'influence'],
   ['durable', 'scoring'], ['home_opinion', 'scoring'], ['war_clock', 'war'], ['front', 'war'], ['events', 'events'],
   ['plenary', 'rules'], ['package_deals', 'rules'], ['open_aims', 'information', false], ['hints', 'information'],
-  ['promises', 'rules'], ['llm', 'envoys', false], ['timers', 'rules', false],
+  ['promises', 'rules'], ['llm', 'envoys', false], ['timers', 'rules', false], ['guide', 'information'],
 ];
 
 /** Kinds of clause and who signs each by default (a clause's `signers` overrides). */
