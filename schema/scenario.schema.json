@@ -357,6 +357,18 @@
           },
           "playable": {
             "type": "boolean"
+          },
+          "seated": {
+            "type": "boolean"
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "defiance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           }
         }
       }
@@ -499,6 +511,9 @@
           },
           "order": {
             "type": "integer"
+          },
+          "venue": {
+            "$ref": "#/$defs/id"
           }
         }
       }
@@ -687,6 +702,17 @@
           },
           "issue": {
             "$ref": "#/$defs/id"
+          },
+          "measure": {
+            "type": "string",
+            "enum": [
+              "peace",
+              "progress"
+            ]
+          },
+          "of": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
@@ -760,6 +786,31 @@
             "additionalProperties": {
               "type": "integer"
             }
+          }
+        }
+      }
+    },
+    "venue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "about": {
+            "$ref": "#/$defs/text"
+          },
+          "source": {
+            "type": "string"
           }
         }
       }

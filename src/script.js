@@ -27,7 +27,7 @@
 // on the agenda by the event), collapse.
 
 export class ScriptError extends Error {}
-export const HOOKS = ['start', 'round', 'stall', 'passed', 'end'];
+export const HOOKS = ['start', 'round', 'stall', 'passed', 'end', 'refused'];
 export const CMPS = ['is', 'isNot', 'atLeast', 'atMost', 'greater', 'less'];
 export const EFFECTS = ['message', 'opinion', 'money', 'exhaustion', 'reputation', 'clock', 'front', 'occupy', 'forces', 'deadline', 'rounds', 'var', 'affinity', 'table', 'collapse'];
 

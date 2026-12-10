@@ -127,9 +127,15 @@ export async function loadGame(read, opts = {}) {
     name: text(x.name), adjective: text(x.adjective) || text(x.name), envoy: text(x.envoy), envoys: text(x.envoys), title: text(x.title),
     colour: x.colour || '#777777', major: x.major !== false, rank: x.rank ?? 99, money: x.money ?? 30, opinion: x.opinion ?? 55,
     reputation: x.reputation ?? G.reputation.start, persona: text(x.persona), claims: list(x.claims), capital: x.capital || null,
-    seal: x.seal || '', draw: x.draw ?? null, note: text(x.note), mediator: !!x.mediator, source: x.source || '', playable: x.major !== false || !!x.playable,
+    seal: x.seal || '', draw: x.draw ?? null, note: text(x.note), mediator: !!x.mediator, source: x.source || '',
+    seated: x.seated !== false, playable: x.seated !== false && (x.major !== false || !!x.playable),
+    // A power not at the table (seated = false) receives the treaty at the end: it accepts a net public
+    // loss up to `tolerance`; beyond it, it refuses with a chance that grows with the excess (`defiance`).
+    tolerance: x.tolerance ?? null, defiance: x.defiance ?? 1,
   }));
-  G.order = Object.values(G.powers).sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id)).map((p) => p.id);
+  // Powers not at the table: they sign nothing, play no part in the sessions, and receive the treaty.
+  G.absent = Object.values(G.powers).filter((p) => !p.seated).sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id)).map((p) => p.id);
+  G.order = Object.values(G.powers).filter((p) => p.seated).sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id)).map((p) => p.id);
   G.majors = G.order.filter((p) => G.powers[p].major);
   G.minors = G.order.filter((p) => !G.powers[p].major);
   // The powers people may play: the major powers, then any minor marked playable (for tables of 6 to 8).
@@ -160,10 +166,13 @@ export async function loadGame(read, opts = {}) {
   }
   for (const t of Object.values(G.toggles)) for (const n of t.needs) if (!G.toggles[n]) errors.push(`scenario.toml: toggle ${t.id}: needs ${n}, which is not a toggle`);
 
+  // Venues: a congress held at two tables (Münster and Osnabrück). A package is negotiated at one.
+  G.venues = declare('venue', (x) => ({ name: text(x.name), about: text(x.about), source: x.source || '' }));
   G.issues = declare('issue', (x, it) => {
     for (const r of list(x.regions)) if (!G.regions[r]) bad(it, `issue ${x.id}: region ${r} is not a region`);
     if (x.toggle && !G.toggles[x.toggle]) bad(it, `issue ${x.id}: toggle ${x.toggle} is not a toggle`);
-    return { name: text(x.name), about: text(x.about), source: x.source || '', regions: list(x.regions), toggle: x.toggle || null, order: x.order ?? 0 };
+    if (x.venue && !G.venues[x.venue]) bad(it, `issue ${x.id}: venue ${x.venue} is not a venue`);
+    return { name: text(x.name), about: text(x.about), source: x.source || '', regions: list(x.regions), toggle: x.toggle || null, order: x.order ?? 0, venue: x.venue || null };
   });
 
   G.clauses = declare('clause', (x, it) => {
@@ -200,7 +209,9 @@ export async function loadGame(read, opts = {}) {
   });
   G.objectives = declare('objective', (x, it) => {
     if (!G.powers[x.power]) bad(it, `objective ${x.id}: power ${x.power} is not a power`);
-    if (!(x.forms || []).length && !(x.avoid || []).length) bad(it, `objective ${x.id}: needs forms (clauses that achieve it) or avoid (clauses that spoil it)`);
+    if (!G.powers[x.power]?.seated && G.powers[x.power]) bad(it, `objective ${x.id}: ${x.power} is not at the table (seated = false) and has no hand`);
+    if (!x.measure && !(x.forms || []).length && !(x.avoid || []).length) bad(it, `objective ${x.id}: needs forms (clauses that achieve it), avoid (clauses that spoil it) or a measure`);
+    if (x.measure === 'progress' && !x.of) bad(it, `objective ${x.id}: measure progress needs of (how many clauses make it whole)`);
     if (x.issue && !G.issues[x.issue]) bad(it, `objective ${x.id}: issue ${x.issue} is not an issue`);
     const forms = shares(x.forms, it, 'forms');
     const avoid = shares(x.avoid, it, 'avoid');
@@ -208,6 +219,7 @@ export async function loadGame(read, opts = {}) {
     return {
       power: x.power, kind: x.kind, weight: x.weight, fixed: !!x.fixed, draw: x.draw ?? (x.fixed ? 0 : 1), forms, avoid, issue,
       name: text(x.name), hint: text(x.hint), source: x.source || '',
+      ...(x.measure ? { measure: x.measure, of: x.of ?? null } : {}),
     };
   });
   // Objectives that collide with another power's (a clause one wants and another avoids, or two
@@ -231,7 +243,7 @@ export async function loadGame(read, opts = {}) {
     p.fixed = pool.filter((o) => o.fixed).map((o) => o.id);
     const draw = p.draw ?? (p.major ? G.hand.draw : p.playable ? 1 : 0);
     p.drawCount = Math.min(draw, pool.filter((o) => !o.fixed && o.draw > 0).length);
-    if (p.major && !pool.length) errors.push(`scenario.toml: power ${p.id} has no objectives`);
+    if (p.major && p.seated && !pool.length) errors.push(`scenario.toml: power ${p.id} has no objectives`);
   }
 
   G.actions = {};

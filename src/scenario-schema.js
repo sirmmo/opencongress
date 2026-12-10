@@ -74,6 +74,7 @@ export const SCHEMA = {
           major: { type: 'boolean' }, rank: { type: 'integer' }, money: num, opinion: { type: 'number', minimum: 0, maximum: 100 },
           reputation: { type: 'number', minimum: 0, maximum: 100 }, persona: text, claims: ids, capital: id, seal: { type: 'string' },
           draw: { type: 'integer', minimum: 0, maximum: 12 }, note: text, mediator: { type: 'boolean' }, source: { type: 'string' }, playable: { type: 'boolean' },
+          seated: { type: 'boolean' }, tolerance: { type: 'number', minimum: 0 }, defiance: { type: 'number', minimum: 0, maximum: 1 },
         },
       },
     },
@@ -100,7 +101,7 @@ export const SCHEMA = {
       type: 'array',
       items: {
         type: 'object', required: ['id', 'name'], additionalProperties: false,
-        properties: { id, name: text, about: text, source: { type: 'string' }, regions: ids, toggle: id, order: { type: 'integer' } },
+        properties: { id, name: text, about: text, source: { type: 'string' }, regions: ids, toggle: id, order: { type: 'integer' }, venue: id },
       },
     },
     clause: {
@@ -124,6 +125,7 @@ export const SCHEMA = {
           weight: { type: 'number', minimum: 1, maximum: 100 }, fixed: { type: 'boolean' }, draw: { type: 'number', minimum: 0 },
           forms: { type: 'array', items: { $ref: '#/$defs/share' } }, avoid: { type: 'array', items: { $ref: '#/$defs/share' } },
           name: text, hint: text, source: { type: 'string' }, issue: id,
+          measure: { type: 'string', enum: ['peace', 'progress'] }, of: { type: 'integer', minimum: 1 },
         },
       },
     },
@@ -137,6 +139,13 @@ export const SCHEMA = {
           amounts: { type: 'array', items: num }, per_round: { type: 'integer', minimum: 0 }, name: text, about: text,
           bonus: { type: 'object', additionalProperties: { type: 'integer' } },
         },
+      },
+    },
+    venue: {
+      type: 'array',
+      items: {
+        type: 'object', required: ['id', 'name'], additionalProperties: false,
+        properties: { id, name: text, about: text, source: { type: 'string' } },
       },
     },
     mediator: {

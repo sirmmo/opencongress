@@ -103,6 +103,9 @@ export function capacity(G, S, p) {
   return Math.max(0, (S.powers[p].opinion - G.opinion.floor) / G.opinion.step);
 }
 
+/** The table a clause is negotiated at (null for a congress at one table). */
+export const venueOf = (G, id) => G.issues[G.clauses[id].issue]?.venue || null;
+
 /** The signers of a set of clauses, in the scenario's order. */
 export function signersOf(G, clauses) {
   const s = new Set(clauses.flatMap((id) => G.clauses[id].signers));
@@ -122,6 +125,7 @@ export function packageProblem(G, S, clauses) {
     if (slots.has(slot)) return 'same-slot';
     slots.add(slot);
   }
+  if (new Set(clauses.map((id) => venueOf(G, id)).filter(Boolean)).size > 1) return 'venues';
   const key = [...clauses].sort().join('|');
   const same = (x) => [...x.clauses].sort().join('|') === key;
   if (S.drafts.some(same) || S.packages.some((k) => k.status === 'pending' && same(k))) return 'duplicate';
@@ -626,8 +630,36 @@ function collapse(G, S) {
   setPhase(S, 'reveal', 0);
 }
 
+/**
+ * The powers not at the table receive the treaty. Each accepts a net public loss up to its tolerance;
+ * beyond it, it refuses with chance min(1, excess / tolerance) × defiance. A refusal runs the
+ * scenario's `refused` events (var refused.<power> is 1), which decide what follows.
+ */
+export function receive(G, S) {
+  for (const p of G.absent || []) {
+    const P = G.powers[p];
+    const loss = Math.max(0, -netPublic(G, S.treaty, p));
+    const tol = P.tolerance ?? G.score.humiliation * 2;
+    const chance = loss <= tol ? 0 : Math.min(1, (loss - tol) / Math.max(1, tol)) * P.defiance;
+    const refuses = chance > 0 && rand(S) < chance;
+    S.vars[`refused.${p}`] = refuses ? 1 : 0;
+    logIt(S, refuses ? 'received-refused' : 'received', { p, loss: r1(loss) });
+    if (refuses) runHook(G, S, 'refused');
+  }
+}
+
+/** The absent powers receive the treaty; true if what follows their answer collapses the peace. */
+function delivered(G, S) {
+  if (!G.absent?.length) return false;
+  receive(G, S);
+  if (!S.pendingCollapse) return false;
+  collapse(G, S);
+  return true;
+}
+
 function endSessions(G, S, ts) {
   if (S.toggles.plenary && !S.collapsed) { setPhase(S, 'plenary', ts); logIt(S, 'plenary', {}); return; }
+  if (!S.collapsed && delivered(G, S)) return;
   S.concluded = !S.collapsed;
   runHook(G, S, 'end');
   setPhase(S, 'reveal', ts);
@@ -642,8 +674,9 @@ function endPlenary(G, S, ts) {
     }
   }
   if (yes * 2 > G.majors.length) {
-    S.concluded = true;
     logIt(S, 'concluded', { yes, of: G.majors.length });
+    if (delivered(G, S)) return;
+    S.concluded = true;
     runHook(G, S, 'end');
     setPhase(S, 'reveal', ts);
   } else {
@@ -760,11 +793,28 @@ const held = (treaty, id) => (treaty instanceof Map ? treaty.get(id) || 0 : trea
 
 /** How much of an objective a treaty achieves (0 to 1). `treaty` is a Set of clauses or a Map clause -> how far it holds. */
 export function objectiveShare(G, o, treaty) {
-  let s = o.forms.length ? 0 : 1;
+  let s = o.measure ? measureShare(G, o, treaty) : o.forms.length ? 0 : 1;
   for (const f of o.forms) s = Math.max(s, f.share * held(treaty, f.clause));
   let lost = 0;
   for (const f of o.avoid) lost = Math.max(lost, f.share * held(treaty, f.clause));
   return s * (1 - lost);
+}
+
+/** The clauses a treaty (a Set, or a Map of how far each holds) signs outright. */
+const signedOf = (treaty) => (treaty instanceof Map ? [...treaty].filter(([, f]) => f >= 1).map(([id]) => id) : [...treaty]);
+
+/** The great powers whose humiliation spoils a durable peace: those at the table and those not. */
+export const greatPowers = (G) => [...G.majors, ...(G.absent || []).filter((p) => G.powers[p].major)];
+
+/**
+ * A measured objective: `peace`, the share of great powers (at the table or not) the treaty does not
+ * humiliate; `progress`, the clauses signed out of `of`. A mediator's aims (a balance, a settlement).
+ */
+function measureShare(G, o, treaty) {
+  const signed = signedOf(treaty);
+  if (o.measure === 'progress') return Math.min(1, signed.length / o.of);
+  const all = greatPowers(G);
+  return all.filter((p) => netPublic(G, signed, p) > -G.score.humiliation).length / all.length;
 }
 
 /**
@@ -809,7 +859,7 @@ export const humiliated = (G, S, p) => netPublic(G, S.treaty, p) <= -G.score.hum
 /** The score of every power whose hand is known: { powers: { p: {...} }, ranking }. */
 export function scoreCongress(G, S, hands) {
   const treaty = S.collapsed ? warTreaty(G, S) : treatyFor(G, S);
-  const durable = S.toggles.durable && !S.collapsed && G.majors.every((p) => !humiliated(G, S, p));
+  const durable = S.toggles.durable && !S.collapsed && greatPowers(G).every((p) => !humiliated(G, S, p));
   const out = { collapsed: S.collapsed, durable, powers: {}, ranking: [], standing: S.collapsed ? [] : [...treaty].filter(([, f]) => f < 1).map(([id]) => id) };
   for (const p of G.order) {
     const hand = hands[p];
