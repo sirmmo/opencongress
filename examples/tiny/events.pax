@@ -1,0 +1,19 @@
+# A storm on the river: the war clock jumps, every power's public grows impatient.
+event storm
+    toggle storm
+    weight 1
+    from 2
+    once
+    chance 0.5
+    do message storm
+    do clock add 1
+    do opinion majors add -2
+end
+
+# The deadline: in the fourth session the kings send word that it must end soon.
+event kings
+    round 4
+    once
+    do message kings
+    do deadline in 2
+end

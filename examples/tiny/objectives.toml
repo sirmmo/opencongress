@@ -1,0 +1,98 @@
+[[objective]]
+id = "north-hills"
+power = "north"
+kind = "territory"
+weight = 30
+fixed = true
+forms = [{ clause = "hills-north", share = 1 }, { clause = "hills-half", share = 0.5 }]
+source = "TINY-1"
+[[objective]]
+id = "north-no-indemnity"
+power = "north"
+kind = "indemnity"
+weight = 15
+avoid = [{ clause = "indemnity-high", share = 1 }, { clause = "indemnity-low", share = 0.4 }]
+source = "TINY-2"
+[[objective]]
+id = "north-wedding"
+power = "north"
+kind = "marriage"
+weight = 10
+forms = [{ clause = "wedding" }]
+source = "TINY-3"
+[[objective]]
+id = "north-rank"
+power = "north"
+kind = "prestige"
+weight = 8
+avoid = [{ clause = "rank-arrival" }]
+source = "TINY-4"
+
+[[objective]]
+id = "east-marsh"
+power = "east"
+kind = "territory"
+weight = 30
+fixed = true
+forms = [{ clause = "marsh-east" }]
+source = "TINY-5"
+[[objective]]
+id = "east-money"
+power = "east"
+kind = "indemnity"
+weight = 20
+forms = [{ clause = "indemnity-high", share = 1 }, { clause = "indemnity-low", share = 0.5 }]
+source = "TINY-6"
+[[objective]]
+id = "east-hills-free"
+power = "east"
+kind = "security"
+weight = 15
+avoid = [{ clause = "hills-north", share = 1 }, { clause = "hills-half", share = 0.5 }]
+source = "TINY-7"
+[[objective]]
+id = "east-rank"
+power = "east"
+kind = "prestige"
+weight = 8
+forms = [{ clause = "rank-arrival" }]
+source = "TINY-8"
+
+[[objective]]
+id = "west-marsh"
+power = "west"
+kind = "territory"
+weight = 30
+fixed = true
+forms = [{ clause = "marsh-west" }]
+source = "TINY-9"
+[[objective]]
+id = "west-fort"
+power = "west"
+kind = "fortress"
+weight = 15
+forms = [{ clause = "fort-neutral" }]
+source = "TINY-10"
+[[objective]]
+id = "west-wedding"
+power = "west"
+kind = "marriage"
+weight = 10
+forms = [{ clause = "wedding" }]
+source = "TINY-11"
+[[objective]]
+id = "west-hills"
+power = "west"
+kind = "guarantee"
+weight = 12
+forms = [{ clause = "hills-duchy", share = 1 }, { clause = "hills-half", share = 0.5 }]
+source = "TINY-12"
+
+[[objective]]
+id = "duchy-hills"
+power = "duchy"
+kind = "territory"
+weight = 30
+fixed = true
+forms = [{ clause = "hills-duchy", share = 1 }, { clause = "hills-half", share = 0.5 }]
+source = "TINY-13"

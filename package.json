@@ -1,0 +1,14 @@
+{
+  "name": "opencongress",
+  "version": "0.1.0",
+  "description": "An engine for peace-conference games where everything is data: powers with secret objectives (weights, partial forms), clauses and package deals, signatures, a war clock and a seeded front, influence (favours, gifts, marriages, spies, balls, precedence, mediators), events, rule-based bots and optional language-model envoys, hot seat and online play with sealed letters and committed hands.",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "repository": "github:sirmmo/opencongress",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node tools/check.mjs examples/tiny",
+    "simulate": "node tools/simulate.mjs examples/tiny"
+  }
+}

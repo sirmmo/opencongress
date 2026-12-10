@@ -1,0 +1,206 @@
+# A made-up congress, small enough to read in one go: three kingdoms and a duchy after a short
+# war over two provinces, a fortress and an indemnity. Used by the tests and as an example.
+include = ["objectives.toml"]
+scripts = ["events.pax"]
+
+[scenario]
+id = "tiny"
+name = { en = "The Congress of Three Rivers", it = "Il congresso dei Tre Fiumi" }
+dates = "Year 1"
+year = 1
+language = "en"
+languages = ["en", "it"]
+rounds = $rounds
+
+[war]
+resume_at = 2
+collapse_at = 6
+shift = $shift
+
+[hand]
+draw = 2
+
+[agenda]
+per_round = 5
+per_power = 2
+max_clauses = 3
+lapse = 2
+
+[[power]]
+id = "north"
+name = { en = "The North", it = "Il Nord" }
+envoy = "Count Ash"
+colour = "#3b5b92"
+rank = 1
+money = 30
+claims = ["hills-north"]
+
+[[power]]
+id = "east"
+name = { en = "The East", it = "L'Est" }
+envoy = "Baron Elm"
+colour = "#9a3b3b"
+rank = 2
+claims = ["marsh-east", "indemnity-high"]
+
+[[power]]
+id = "west"
+name = { en = "The West", it = "L'Ovest" }
+envoy = "Lady Oak"
+colour = "#4a7a3a"
+rank = 3
+claims = ["fort-neutral"]
+
+[[power]]
+id = "duchy"
+name = { en = "The Duchy", it = "Il Ducato" }
+envoy = "the Duke's chancellor"
+colour = "#8a7a3a"
+major = false
+rank = 10
+
+[[front]]
+id = "river"
+sides = [["north"], ["east", "west"]]
+
+[[region]]
+id = "hills"
+name = "The Hills"
+lat = 46.0
+lon = 10.0
+sovereign = "duchy"
+occupier = "north"
+forces = { north = 3, east = 1 }
+front = "river"
+value = 3
+
+[[region]]
+id = "marsh"
+name = "The Marsh"
+lat = 45.5
+lon = 11.0
+sovereign = "west"
+occupier = "east"
+forces = { east = 2, north = 1 }
+front = "river"
+value = 2
+
+[[region]]
+id = "fort"
+name = "The Fort"
+lat = 45.2
+lon = 10.4
+sovereign = "west"
+occupier = "west"
+forces = { west = 2 }
+value = 1
+
+[[issue]]
+id = "hills"
+name = "The Hills"
+regions = ["hills"]
+[[issue]]
+id = "marsh"
+name = "The Marsh"
+regions = ["marsh"]
+[[issue]]
+id = "fort"
+name = "The Fort"
+[[issue]]
+id = "money"
+name = "The indemnity"
+[[issue]]
+id = "rank"
+name = "Precedence"
+
+[[clause]]
+id = "hills-north"
+issue = "hills"
+kind = "cede"
+region = "hills"
+to = "north"
+[[clause]]
+id = "hills-half"
+issue = "hills"
+kind = "cede"
+region = "hills"
+to = "north"
+part = 0.5
+compromise = true
+[[clause]]
+id = "hills-duchy"
+issue = "hills"
+kind = "restore"
+region = "hills"
+to = "duchy"
+[[clause]]
+id = "marsh-east"
+issue = "marsh"
+kind = "cede"
+region = "marsh"
+to = "east"
+[[clause]]
+id = "marsh-west"
+issue = "marsh"
+kind = "restore"
+region = "marsh"
+to = "west"
+compromise = true
+[[clause]]
+id = "fort-neutral"
+issue = "fort"
+kind = "demilitarise"
+region = "fort"
+signers = ["west", "north"]
+[[clause]]
+id = "indemnity-high"
+issue = "money"
+kind = "indemnity"
+from = "north"
+to = "east"
+amount = 100
+public = { north = -2, east = 2 }
+[[clause]]
+id = "indemnity-low"
+issue = "money"
+kind = "indemnity"
+from = "north"
+to = "east"
+amount = 40
+public = { north = -1, east = 1 }
+compromise = true
+[[clause]]
+id = "rank-arrival"
+issue = "rank"
+kind = "precedence"
+[[clause]]
+id = "wedding"
+issue = "rank"
+slot = "wedding"
+kind = "marry"
+powers = ["north", "west"]
+
+[[mediator]]
+id = "abbot"
+name = "The Abbot of the Ford"
+every = 2
+
+[[toggle]]
+id = "storm"
+name = "Storms"
+default = true
+
+[[preset]]
+id = "salon"
+toggles = { spies = false, bribes = false, open_aims = true }
+difficulty = "easy"
+[[preset]]
+id = "machiavelli"
+toggles = { spies = true, bribes = true }
+difficulty = "hard"
+speed = 1.5
+
+[[history]]
+power = "north"
+text = "The North kept half the hills."
+clauses = ["hills-half"]

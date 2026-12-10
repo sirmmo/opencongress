@@ -1,0 +1,942 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ingmmo.com/opencongress/scenario.schema.json",
+  "title": "OpenCongress scenario",
+  "type": "object",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$"
+    },
+    "text": {
+      "description": "a text: a string, or one per language ({ en = \"...\", it = \"...\" })",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "share": {
+      "type": "object",
+      "required": [
+        "clause"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "$ref": "#/$defs/id"
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  },
+  "properties": {
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scripts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "dates": {
+          "$ref": "#/$defs/text"
+        },
+        "intro": {
+          "$ref": "#/$defs/text"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "map": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 30
+        },
+        "calendar": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "seats_min": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seats_max": {
+          "type": "integer",
+          "maximum": 8
+        },
+        "sources": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "war": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resume_at": {
+          "type": "number"
+        },
+        "collapse_at": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "stall_money": {
+          "type": "number"
+        },
+        "stall_opinion": {
+          "type": "number"
+        },
+        "stall_exhaustion": {
+          "type": "number"
+        },
+        "shift": {
+          "type": "number"
+        },
+        "final_rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upkeep": {
+          "type": "number"
+        },
+        "progress": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "durable_bonus": {
+          "type": "number"
+        },
+        "humiliation": {
+          "type": "number"
+        },
+        "opinion_bonus": {
+          "type": "number"
+        },
+        "collapse_penalty": {
+          "type": "number"
+        },
+        "collapse_share": {
+          "type": "number"
+        },
+        "par": {
+          "type": "number"
+        },
+        "refuse_penalty": {
+          "type": "number"
+        }
+      }
+    },
+    "hand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "draw": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        }
+      }
+    },
+    "agenda": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "per_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "per_power": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_clauses": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "lapse": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "events_per_round": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "opinion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "per_point": {
+          "type": "number"
+        },
+        "floor": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "ball": {
+          "type": "number"
+        },
+        "bribe_found": {
+          "type": "number"
+        }
+      }
+    },
+    "reputation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "number"
+        },
+        "broken": {
+          "type": "number"
+        },
+        "false_accusation": {
+          "type": "number"
+        },
+        "ingratitude": {
+          "type": "number"
+        },
+        "bribe_found": {
+          "type": "number"
+        },
+        "spy_caught": {
+          "type": "number"
+        },
+        "refuse_treaty": {
+          "type": "number"
+        }
+      }
+    },
+    "power": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "adjective": {
+            "$ref": "#/$defs/text"
+          },
+          "envoy": {
+            "$ref": "#/$defs/text"
+          },
+          "envoys": {
+            "$ref": "#/$defs/text"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "major": {
+            "type": "boolean"
+          },
+          "rank": {
+            "type": "integer"
+          },
+          "money": {
+            "type": "number"
+          },
+          "opinion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reputation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "persona": {
+            "$ref": "#/$defs/text"
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "capital": {
+            "$ref": "#/$defs/id"
+          },
+          "seal": {
+            "type": "string"
+          },
+          "draw": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "note": {
+            "$ref": "#/$defs/text"
+          },
+          "mediator": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "region": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lon"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "sovereign": {
+            "type": "string"
+          },
+          "occupier": {
+            "type": "string"
+          },
+          "forces": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "front": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "note": {
+            "$ref": "#/$defs/text"
+          },
+          "source": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "n",
+              "s",
+              "e",
+              "w",
+              "ne",
+              "nw",
+              "se",
+              "sw"
+            ]
+          },
+          "minor": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "front": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "sides"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "sides": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "issue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "about": {
+            "$ref": "#/$defs/text"
+          },
+          "source": {
+            "type": "string"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "toggle": {
+            "$ref": "#/$defs/id"
+          },
+          "order": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "clause": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "issue",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "issue": {
+            "$ref": "#/$defs/id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cede",
+              "keep",
+              "restore",
+              "indemnity",
+              "guarantee",
+              "recognise",
+              "marry",
+              "demilitarise",
+              "trade",
+              "principle",
+              "precedence",
+              "neutral",
+              "league",
+              "title"
+            ]
+          },
+          "slot": {
+            "type": "string"
+          },
+          "region": {
+            "$ref": "#/$defs/id"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "part": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "amount": {
+            "type": "number"
+          },
+          "by": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "of": {
+            "$ref": "#/$defs/id"
+          },
+          "powers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "signers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "also": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "public": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "historical": {
+            "type": "boolean"
+          },
+          "compromise": {
+            "type": "boolean"
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "short": {
+            "$ref": "#/$defs/text"
+          },
+          "toggle": {
+            "$ref": "#/$defs/id"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "objective": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "power",
+          "kind",
+          "weight"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "power": {
+            "$ref": "#/$defs/id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "territory",
+              "fortress",
+              "indemnity",
+              "dynasty",
+              "guarantee",
+              "principle",
+              "trade",
+              "prestige",
+              "security",
+              "marriage"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "fixed": {
+            "type": "boolean"
+          },
+          "draw": {
+            "type": "number",
+            "minimum": 0
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/share"
+            }
+          },
+          "avoid": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/share"
+            }
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "hint": {
+            "$ref": "#/$defs/text"
+          },
+          "source": {
+            "type": "string"
+          },
+          "issue": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "ball",
+              "spy",
+              "bribe",
+              "favour",
+              "mobilise",
+              "letters"
+            ]
+          },
+          "toggle": {
+            "$ref": "#/$defs/id"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "chance": {
+            "type": "number"
+          },
+          "reputation": {
+            "type": "number"
+          },
+          "opinion": {
+            "type": "number"
+          },
+          "goodwill": {
+            "type": "number"
+          },
+          "guests": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forces": {
+            "type": "number"
+          },
+          "clock": {
+            "type": "number"
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "per_round": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "about": {
+            "$ref": "#/$defs/text"
+          },
+          "bonus": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "mediator": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "power": {
+            "$ref": "#/$defs/id"
+          },
+          "toggle": {
+            "$ref": "#/$defs/id"
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "about": {
+            "$ref": "#/$defs/text"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "toggle": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "group": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "about": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "preset": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "about": {
+            "$ref": "#/$defs/text"
+          },
+          "toggles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "rounds": {
+            "type": "integer"
+          },
+          "speed": {
+            "type": "number"
+          },
+          "timer": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "bot": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "accept": {
+            "type": "number"
+          },
+          "patience": {
+            "type": "number"
+          },
+          "bluff": {
+            "type": "number"
+          },
+          "renege": {
+            "type": "number"
+          },
+          "insight": {
+            "type": "number"
+          },
+          "proposals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spend": {
+            "type": "number"
+          },
+          "logroll": {
+            "type": "number"
+          },
+          "noise": {
+            "type": "number"
+          },
+          "help": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "power",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "power": {
+            "$ref": "#/$defs/id"
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "clauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
