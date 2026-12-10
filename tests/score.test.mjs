@@ -27,9 +27,11 @@ test('the score: share of weight, durable peace, opinion, refusal', async () => 
   assert.equal(r.powers.north.base, 53.3);
   assert.equal(r.powers.north.opinion, 2.5);
   assert.equal(r.powers.north.durable, G.score.durable_bonus);
-  assert.equal(r.powers.north.total, 53.3 + 2.5 + 10);
+  assert.equal(r.powers.north.total, 53.3 + 2.5 + G.score.durable_bonus);
   assert.equal(r.powers.east.refuse, -G.score.refuse_penalty);
-  assert.equal(r.powers.east.base, r1((30 * 0 + 20 * 0.5) / 50 * 100));
+  // The marsh question is left open and east's army holds the marsh: possession, unrecognised, counts one half.
+  assert.equal(r.powers.east.base, r1((30 * G.score.status_quo + 20 * 0.5) / 50 * 100));
+  assert.deepEqual(r.standing, ['marsh-east']);
   assert.equal(r.powers.west, null, 'no hand known: no score');
   assert.deepEqual(r.ranking, ['north', 'east']);
 });
@@ -61,4 +63,17 @@ test('a collapse scores the war: what each army holds, halved, less the penalty'
   assert.equal(r.powers.north.total, 100 * G.score.collapse_share - G.score.collapse_penalty + r.powers.north.opinion);
   assert.equal(r.powers.west.total, -G.score.collapse_penalty + r.powers.west.opinion);
   assert.equal(r.durable, false);
+});
+
+test('what the treaty leaves open stays with the occupier, at the status-quo share', async () => {
+  const G = await tiny();
+  const S = createCongress(G, { seed: 1 });
+  const { treatyFor } = await import('../src/congress.js');
+  const t = treatyFor(G, S);
+  assert.equal(t.get('hills-north'), G.score.status_quo, 'north holds the hills');
+  assert.equal(t.get('marsh-east'), G.score.status_quo, 'east holds the marsh');
+  assert.equal(objectiveShare(G, G.objectives['north-hills'], t), G.score.status_quo);
+  assert.equal(objectiveShare(G, G.objectives['east-hills-free'], t), 1 - G.score.status_quo, 'avoiding a cession is only half safe while an army stands there');
+  S.treaty = ['hills-duchy'];
+  assert.equal(treatyFor(G, S).has('hills-north'), false, 'settled: the treaty decides');
 });

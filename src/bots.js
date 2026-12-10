@@ -19,7 +19,7 @@
 // the congress seed, the power and the phase), so a seeded game replays the same.
 import { seedFrom, rand } from './rng.js';
 import {
-  handShare, netPublic, publicValue, capacity, packageProblem, clauseOn, signersOf, toSign, warTreaty, promiseBroken,
+  handShare, netPublic, publicValue, capacity, packageProblem, clauseOn, signersOf, toSign, warTreaty, promiseBroken, treatyFor,
 } from './congress.js';
 
 const sig = (x) => 1 / (1 + Math.exp(-x));
@@ -29,12 +29,22 @@ export function botLevel(G, S, ctx) {
   return G.bots[ctx.level || S.difficulty] || G.bots.normal;
 }
 
-function treatySet(S) { return new Set(S.treaty); }
+/** Points (0–100 scale) of its hand a set of clauses adds to the treaty as it would stand (src/congress.js treatyFor). */
+const bases = new WeakMap();
+/** The treaty as it would stand now (cached while the state does not move on). */
+function baseTreaty(G, S) {
+  const key = `${S.phaseNo}:${S.treaty.length}:${S.log.length}`;
+  const c = bases.get(S);
+  if (c && c.key === key) return c.t;
+  const t = treatyFor(G, S);
+  bases.set(S, { key, t });
+  return t;
+}
 
-/** Points (0–100 scale) of its hand a set of clauses adds to the treaty. */
-export function gain(G, S, hand, clauses, base = treatySet(S)) {
-  const before = handShare(G, hand, base);
-  const after = handShare(G, hand, new Set([...base, ...clauses]));
+export function gain(G, S, hand, clauses) {
+  if (!clauses.length) return 0;
+  const before = handShare(G, hand, baseTreaty(G, S));
+  const after = handShare(G, hand, treatyFor(G, S, [...S.treaty, ...clauses]));
   return (after - before) * 100;
 }
 
@@ -218,8 +228,13 @@ export function decide(G, S, ctx) {
     if (major) {
       const drafts = plan(G, S, ctx, L.proposals + 1);
       let made = 0;
+      const slots = new Set();
       for (const d of drafts) {
         if (made >= Math.min(L.proposals, G.agenda.per_power)) break;
+        // Two drafts of its own on the same question would only cancel each other out.
+        const ss = d.clauses.map((id) => G.clauses[id].slot);
+        if (ss.some((s) => slots.has(s))) continue;
+        ss.forEach((s) => slots.add(s));
         cmds.push({ t: 'propose', p, clauses: d.clauses });
         made++;
         // Tell human signers of its first draft, and (sometimes) overstate one's interest: a
@@ -268,6 +283,9 @@ export function decide(G, S, ctx) {
       const net = netPublic(G, k.clauses, p);
       const canSign = !(net < 0 && -net > capacity(G, S, p));
       if (u >= t && canSign) { cmds.push({ t: 'sign', p, pkg: k.id }); continue; }
+      // What costs it nothing it signs, unless the proposer is an enemy: diplomats trade goodwill.
+      const own = gain(G, S, ctx.hand, k.clauses) - optionLoss(G, S, ctx.hand, k.clauses, L) + Math.min(0, netPublic(G, k.clauses, p));
+      if (canSign && Math.abs(own) < 1 && !(k.by && (S.affinity[p][k.by] || 0) < -3)) { cmds.push({ t: 'sign', p, pkg: k.id }); continue; }
       // A package deal: sign this if a package it likes, which the proposer must sign, passes too.
       if (canSign && S.toggles.package_deals && u >= t - 6 * Math.max(0.5, L.logroll)) {
         const partner = S.packages.find((q) => q.id !== k.id && q.status === 'pending' && vals.get(q.id) > Math.max(2, t - u) && k.by && q.signers.includes(k.by));
@@ -280,7 +298,7 @@ export function decide(G, S, ctx) {
   }
 
   if (S.phase === 'plenary' && G.powers[p].major && me.ratify === null) {
-    const treaty = handShare(G, ctx.hand, new Set(S.treaty)) * 100;
+    const treaty = handShare(G, ctx.hand, treatyFor(G, S)) * 100;
     const war = handShare(G, ctx.hand, warTreaty(G, S)) * 100 * G.score.collapse_share - G.score.collapse_penalty;
     cmds.push({ t: 'ratify', p, yes: treaty >= war - 2 || rand(st) > L.renege * 2 });
   }

@@ -1,0 +1,24 @@
+# Tests the engine (the rules, the bots, secrecy over a stand-in relay, the envoy relay against a
+# mock of OpenRouter) and checks the example scenario.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node tools/check.mjs examples/tiny
+      - run: node tools/simulate.mjs examples/tiny 20

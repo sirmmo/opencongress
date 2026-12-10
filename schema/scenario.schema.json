@@ -177,6 +177,11 @@
         },
         "refuse_penalty": {
           "type": "number"
+        },
+        "status_quo": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

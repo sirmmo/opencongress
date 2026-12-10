@@ -46,7 +46,7 @@ export const SCHEMA = {
       type: 'object', additionalProperties: false,
       properties: {
         durable_bonus: num, humiliation: num, opinion_bonus: num, collapse_penalty: num, collapse_share: num,
-        par: num, refuse_penalty: num,
+        par: num, refuse_penalty: num, status_quo: { type: 'number', minimum: 0, maximum: 1 },
       },
     },
     hand: { type: 'object', additionalProperties: false, properties: { draw: { type: 'integer', minimum: 0, maximum: 12 } } },

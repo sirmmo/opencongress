@@ -755,13 +755,35 @@ function runHook(G, S, hook) {
 // ---------------------------------------------------------------------------------------------
 // Scoring
 
-/** How much of an objective a set of clauses achieves (0 to 1). */
+/** How far a clause holds in a treaty: 1 if signed, a share for an occupation the treaty left standing (a Map), 0 if absent. */
+const held = (treaty, id) => (treaty instanceof Map ? treaty.get(id) || 0 : treaty.has(id) ? 1 : 0);
+
+/** How much of an objective a treaty achieves (0 to 1). `treaty` is a Set of clauses or a Map clause -> how far it holds. */
 export function objectiveShare(G, o, treaty) {
   let s = o.forms.length ? 0 : 1;
-  for (const f of o.forms) if (treaty.has(f.clause)) s = Math.max(s, f.share);
+  for (const f of o.forms) s = Math.max(s, f.share * held(treaty, f.clause));
   let lost = 0;
-  for (const f of o.avoid) if (treaty.has(f.clause)) lost = Math.max(lost, f.share);
+  for (const f of o.avoid) lost = Math.max(lost, f.share * held(treaty, f.clause));
   return s * (1 - lost);
+}
+
+/**
+ * The treaty as it will stand: its clauses, and, for every land question it leaves open, the
+ * occupation as it is, held at score.status_quo (by default one half: possession, unrecognised).
+ * The occupier's claim is the slot's whole cession to the power that holds the region.
+ */
+export function treatyFor(G, S, clauses = S.treaty) {
+  const out = new Map(clauses.map((id) => [id, 1]));
+  const q = G.score.status_quo;
+  if (!q) return out;
+  const settled = new Set(clauses.map((id) => G.clauses[id].slot));
+  const seen = new Set();
+  for (const c of Object.values(G.clauses)) {
+    if (!TERRITORIAL.includes(c.kind) || c.part < 1 || settled.has(c.slot) || seen.has(c.slot) || !clauseOn(G, S, c.id)) continue;
+    const occ = S.regions[c.region]?.occupier;
+    if (occ && occ === c.to && occ !== c.from) { out.set(c.id, q); seen.add(c.slot); }
+  }
+  return out;
 }
 
 /** The share (0 to 1) of a hand's weight a set of clauses achieves. */
@@ -786,9 +808,9 @@ export const humiliated = (G, S, p) => netPublic(G, S.treaty, p) <= -G.score.hum
 
 /** The score of every power whose hand is known: { powers: { p: {...} }, ranking }. */
 export function scoreCongress(G, S, hands) {
-  const treaty = S.collapsed ? warTreaty(G, S) : new Set(S.treaty);
+  const treaty = S.collapsed ? warTreaty(G, S) : treatyFor(G, S);
   const durable = S.toggles.durable && !S.collapsed && G.majors.every((p) => !humiliated(G, S, p));
-  const out = { collapsed: S.collapsed, durable, powers: {}, ranking: [] };
+  const out = { collapsed: S.collapsed, durable, powers: {}, ranking: [], standing: S.collapsed ? [] : [...treaty].filter(([, f]) => f < 1).map(([id]) => id) };
   for (const p of G.order) {
     const hand = hands[p];
     if (!hand) { out.powers[p] = null; continue; }
@@ -806,6 +828,7 @@ export function scoreCongress(G, S, hands) {
     s.total = S.powers[p].tampered ? 0 : r1(s.base + s.collapse + s.durable + s.opinion + s.refuse);
     out.powers[p] = s;
   }
-  out.ranking = G.players.filter((p) => out.powers[p]).sort((a, b) => out.powers[b].total - out.powers[a].total || G.order.indexOf(a) - G.order.indexOf(b));
+  // Ranked: the great powers, and any lesser state a person played (bots' small states are listed apart).
+  out.ranking = G.players.filter((p) => out.powers[p] && (G.powers[p].major || S.seats[p] === 'human')).sort((a, b) => out.powers[b].total - out.powers[a].total || G.order.indexOf(a) - G.order.indexOf(b));
   return out;
 }
