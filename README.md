@@ -7,7 +7,7 @@ signs. Partial gains count partially. The rules, the bots and the secrets are th
 powers, lands, issues, clauses, objectives, events and texts are a scenario folder of TOML and
 scripts.
 
-The first game: **[The Peace Table](https://ingmmo.com/peace-table/)** ([sirmmo/peace-table](https://github.com/sirmmo/peace-table)),
+The first game: **[Plenipotentiaries](https://ingmmo.com/plenipotentiaries/)** ([sirmmo/plenipotentiaries](https://github.com/sirmmo/plenipotentiaries)),
 at the Congress of Vienna (1814–15) and the Peace of Lodi (1454–55).
 
 ## What it is
@@ -106,7 +106,7 @@ console.log(simulate(G, { seed: 1, difficulty: 'hard' }).S.result);
 docker run --rm -u $(id -u):$(id -g) -v $PWD:/w -w /w node:22-slim npm test
 node tools/check.mjs examples/tiny
 node tools/simulate.mjs examples/tiny 20
-GAME_DIR=../peace-table/game OPENROUTER_API_KEY=… node relay/server.mjs     # the relay
+GAME_DIR=../plenipotentiaries/game OPENROUTER_API_KEY=… node relay/server.mjs     # the relay
 ```
 
 The relay is configured like Column Inches' (origins, `RATE_PER_IP`, `DAILY_CAP`, `MODEL`, the key

@@ -1,7 +1,7 @@
 # The scenario format
 
 A scenario is a folder. Everything a congress needs is in it; the engine holds no history.
-`examples/tiny/` is a complete small one; The Peace Table's `game/vienna/` and `game/lodi/` are full ones.
+`examples/tiny/` is a complete small one; Plenipotentiaries' `game/vienna/` and `game/lodi/` are full ones.
 
 ```
 scenario.toml      the scenario (it may `include` other TOML files of the same shape)
