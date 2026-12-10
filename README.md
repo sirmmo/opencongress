@@ -38,10 +38,13 @@ at the Congress of Vienna (1814–15) and the Peace of Lodi (1454–55).
 - **The score**: the share of your objectives' weight in the treaty, a **durable-peace bonus** for
   all if no great power ends humiliated, a little for opinion at home; a collapse halves everything
   and takes a penalty. The plenary ratifies the treaty or sends it to war.
-- **Rule-based bots** (`src/bots.js`) at three levels: they value clauses by their own hand, guess the
-  others' aims from public claims, behaviour and intelligence, draft and log-roll packages, answer
-  letters with agreement, a counter-offer or a refusal, sign on condition, bluff a little and (the
-  cunning ones) sometimes renege.
+- **Rule-based bots** (`src/bots.js`) at three levels that bargain: a package is signed only when it
+  is clearly worth it (a margin high while there is time, falling at the brink); what is merely
+  harmless is traded with a conditional signature on something the bot wants, or left to wait; what
+  hurts its aims is rejected, and a person is told why (or what the bot would add). Bots guess the
+  others' aims from public claims, behaviour and intelligence, log-roll packages, work against the
+  power visibly ahead, hold out longer at the harder levels and, when cunning, sometimes misjudge the
+  brink, so a congress can collapse into war. `[hand] conflict` makes clashing aims come up more often.
 - **Envoys who write** (`src/envoy.js`, opt-in): a language model writes a bot's letter in character,
   from the decision the rule bot already took; it cannot sign, invent clauses or make promises bind.
   Through the player's own OpenRouter key (`src/openrouter.js`, OAuth PKCE, from OpenColumns) or
