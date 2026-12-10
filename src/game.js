@@ -47,9 +47,9 @@ export const DEFAULTS = {
     letters: { per_round: 1, bonus: {} },
   },
   bot: {
-    easy: { accept: 0.3, patience: 0.4, bluff: 0, renege: 0, insight: 0.3, proposals: 1, spend: 0.2, logroll: 0.6, noise: 0.6, help: 0.6, hold: 1, block: 0.1, overplay: 0 },
+    easy: { accept: 0.3, patience: 0.4, bluff: 0, renege: 0, insight: 0.3, proposals: 1, spend: 0.2, logroll: 0.6, noise: 0.6, help: 0.6, hold: 1, block: 0.35, overplay: 0 },
     normal: { accept: 0.55, patience: 0.5, bluff: 0.1, renege: 0.05, insight: 0.6, proposals: 2, spend: 0.4, logroll: 1, noise: 0.25, help: 0.2, hold: 2.5, block: 0.5, overplay: 0.03 },
-    hard: { accept: 0.6, patience: 0.6, bluff: 0.2, renege: 0.12, insight: 0.9, proposals: 2, spend: 0.6, logroll: 1.2, noise: 0.08, help: 0, hold: 3.5, block: 0.9, overplay: 0.12 },
+    hard: { accept: 0.6, patience: 0.6, bluff: 0.2, renege: 0.12, insight: 0.9, proposals: 2, spend: 0.6, logroll: 1.2, noise: 0.08, help: 0, hold: 3, block: 0.9, overplay: 0.05 },
   },
 };
 
