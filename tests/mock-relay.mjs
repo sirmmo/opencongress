@@ -42,7 +42,15 @@ class MockClient {
     this.relay.wire.push(JSON.stringify(e));
     for (const c of room.clients) c._deliver(e);
   }
-  send(type, data) { this._post(this.you, type, data); }
+  send(type, data) {
+    // The server's limit: 20 events a second, 40 in a burst (a token bucket); more are refused.
+    const now = Date.now();
+    this.bucket = Math.min(40, (this.bucket ?? 40) + ((now - (this.last ?? now)) / 1000) * 20);
+    this.last = now;
+    if (this.bucket < 1) { this.relay.refused = (this.relay.refused || 0) + 1; return; }
+    this.bucket -= 1;
+    this._post(this.you, type, data);
+  }
   setMeta(meta) { this.r.meta = meta; }
   async claim(res, data = null) {
     const room = this.r;

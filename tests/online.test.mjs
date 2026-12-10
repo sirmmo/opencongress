@@ -11,9 +11,9 @@ import { tiny } from './helpers.mjs';
 async function room() {
   const G = await tiny();
   const relay = new MockRelay();
-  const host = new OnlineCongress(G, relay.client('host'));
-  const ann = new OnlineCongress(G, relay.client('ann'));
-  const bob = new OnlineCongress(G, relay.client('bob'));
+  const host = new OnlineCongress(G, relay.client('host'), { pace: 55 });
+  const ann = new OnlineCongress(G, relay.client('ann'), { pace: 55 });
+  const bob = new OnlineCongress(G, relay.client('bob'), { pace: 55 });
   const code = await host.host();
   await ann.join(code);
   await bob.join(code);
@@ -23,8 +23,8 @@ async function room() {
       const n = relay.wire.length;
       await host.rt.idle();
       await Promise.all(all.map((o) => o.q));
-      await new Promise((r) => setImmediate(r));
-      if (relay.wire.length === n) return;
+      await new Promise((r) => setTimeout(r, 120));
+      if (relay.wire.length === n && all.every((o) => !o.outbox.length)) return;
     }
   };
   await settle();
@@ -66,6 +66,7 @@ test('three browsers and a bot play one congress: the same state everywhere', as
     await settle();
   }
   assert.equal(host.S.phase, 'over');
+  assert.equal(relay.refused || 0, 0, 'nothing was refused by the rate limit');
   const fp = host.fingerprint();
   for (const o of all) assert.equal(o.fingerprint(), fp, 'every browser agrees');
   assert.ok(host.S.treaty.length >= 1);

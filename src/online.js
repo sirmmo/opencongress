@@ -11,6 +11,9 @@
 //   key   {pub}                     a browser's public key (ECDH P-256), once per peer
 //   begin {setup}                   the host starts the congress: scenario, seed, preset, toggles,
 //                                   seats (claimed seats are people, the rest bots)
+//   cmds  {cs}                      several commands in order (the server allows 20 events a second,
+//                                   40 in a burst: everything goes out through a paced queue that
+//                                   packs consecutive commands into one event)
 //   cmd   {c}                       a public command of the rules (src/congress.js); a person may
 //                                   only command the power whose seat they claimed (`seat:<power>`),
 //                                   the host commands the bots; `advance` is anyone's
@@ -63,6 +66,8 @@ export class OnlineCongress {
     this.sent = new Set();          // `${what}:${phaseNo}:${power}` already sent
     this.log = [];
     this.q = Promise.resolve();
+    this.outbox = [];             // [type, data]: sent in order, paced (see pump)
+    this.pumping = null;
     rt.on('event', (e) => { this.q = this.q.then(() => this._event(e)).catch((err) => opts.onError?.(err)); });
   }
 
@@ -89,7 +94,7 @@ export class OnlineCongress {
     const saved = this.store.get(this.key('jwk'));
     this.me = saved ? await keysFromJwk(JSON.parse(saved)) : await makeKeys();
     if (!saved) this.store.set(this.key('jwk'), JSON.stringify(this.me.jwk));
-    this.rt.send('key', { pub: this.me.pub });
+    this.post('key', { pub: this.me.pub });
   }
 
   /** Claims a power's seat (first come wins). */
@@ -105,11 +110,34 @@ export class OnlineCongress {
   begin(setup) {
     const seats = {};
     for (const p of this.G.players) seats[p] = this.seatOwner[p] ? 'human' : 'bot';
-    this.rt.send('begin', { setup: { ...setup, seats } });
+    this.post('begin', { setup: { ...setup, seats } });
   }
 
   /** Sends a public command for my power (or, as host, a bot's). */
-  command(c) { this.rt.send('cmd', { c }); }
+  command(c) { this.post('cmd', c); }
+
+  /** Queues an event; the pump sends them in order, at most `rate` a second, packing commands. */
+  post(type, data) {
+    this.outbox.push([type, data]);
+    if (!this.pumping) this.pumping = setTimeout(() => this.pump(), 0);
+  }
+  pump() {
+    this.pumping = null;
+    if (!this.outbox.length) return;
+    const [type, data] = this.outbox.shift();
+    if (type === 'cmd') {
+      const cs = [data];
+      let size = JSON.stringify(data).length;
+      while (this.outbox.length && this.outbox[0][0] === 'cmd') {
+        const n = JSON.stringify(this.outbox[0][1]).length;
+        if (size + n > 1600) break;
+        cs.push(this.outbox.shift()[1]);
+        size += n;
+      }
+      if (cs.length === 1) this.rt.send('cmd', { c: cs[0] }); else this.rt.send('cmds', { cs });
+    } else this.rt.send(type, data);
+    if (this.outbox.length) this.pumping = setTimeout(() => this.pump(), this.opts.pace ?? 70);
+  }
 
   /** Writes a letter from `p` (mine, or a bot's as host): the envelope in public, the body sealed for each reader. */
   async letter(p, to, kind, body = {}) {
@@ -131,7 +159,7 @@ export class OnlineCongress {
       const pub = this.keys.get(holder);
       if (!pub) continue;
       const env = await seal(await sharedKey(this.me.priv, pub), b, `${r}|${q}`);
-      this.rt.send('env', { ref: r, to: q, from: p, ...env });
+      this.post('env', { ref: r, to: q, from: p, ...env });
     }
   }
 
@@ -170,17 +198,10 @@ export class OnlineCongress {
         if (e.from === this.rt.you) this._loadBots(true);
         break;
       }
-      case 'cmd': {
-        if (!this.S || !d.c || typeof d.c !== 'object') break;
-        const c = d.c;
-        const p = c.p;
-        const allowed = c.t === 'advance' || (this.S.seats[p] === 'human' ? this.seatOwner[p] === e.from : e.from === this.streamHost);
-        if (!allowed) break;
-        const r = apply(this.G, this.S, { ...c, ts: e.ts });
-        if (!r.ok) break;
-        this.log.push({ ...c, ts: e.ts });
-        if (c.t === 'msg' && c.ref) { this.refs.set(c.ref, r.n); await this._flushEnv(); }
-        if (this.S.deal) for (const [p2, side] of Object.entries(this.priv)) if (!side.hand && side.salt) side.hand = handFor(this.G, this.S, p2, side.salt);
+      case 'cmd': case 'cmds': {
+        if (!this.S) break;
+        const cs = e.type === 'cmd' ? [d.c] : Array.isArray(d.cs) ? d.cs.slice(0, 60) : [];
+        for (const c of cs) await this._apply(c, e);
         break;
       }
       case 'env': {
@@ -201,6 +222,18 @@ export class OnlineCongress {
     }
     if (!this.waitingEnv.length || e.type !== 'env') await this._react();
     this.opts.onChange?.();
+  }
+
+  async _apply(c, e) {
+    if (!c || typeof c !== 'object') return;
+    const p = c.p;
+    const allowed = c.t === 'advance' || (this.S.seats[p] === 'human' ? this.seatOwner[p] === e.from : e.from === this.streamHost);
+    if (!allowed) return;
+    const r = apply(this.G, this.S, { ...c, ts: e.ts });
+    if (!r.ok) return;
+    this.log.push({ ...c, ts: e.ts });
+    if (c.t === 'msg' && c.ref) { this.refs.set(c.ref, r.n); await this._flushEnv(); }
+    if (this.S.deal) for (const [p2, side] of Object.entries(this.priv)) if (!side.hand && side.salt) side.hand = handFor(this.G, this.S, p2, side.salt);
   }
 
   _side(p) {
@@ -279,7 +312,7 @@ export class OnlineCongress {
         const hint = { ...core, round: it.round, via: it.kind };
         this.command({ t: 'intel', p, n: it.n, hash: hintHash(core, side.salt) });
         const pub = this.keys.get(this.holderOf(it.by));
-        if (pub) this.rt.send('env', { ref: `i${it.n}`, to: it.by, from: p, ...(await seal(await sharedKey(this.me.priv, pub), hint, `i${it.n}|${it.by}`)) });
+        if (pub) this.post('env', { ref: `i${it.n}`, to: it.by, from: p, ...(await seal(await sharedKey(this.me.priv, pub), hint, `i${it.n}|${it.by}`)) });
       }
     }
     if (this.isHost) {
@@ -288,7 +321,7 @@ export class OnlineCongress {
       if (this.botSalts && deputy && this.keys.get(deputy.id) && !this.sent.has(`escrow:${deputy.id}`)) {
         this.sent.add(`escrow:${deputy.id}`);
         const env = await seal(await sharedKey(this.me.priv, this.keys.get(deputy.id), 'opencongress-escrow'), { bots: this.botSalts }, `escrow|${deputy.id}`);
-        this.rt.send('escrow', { to: deputy.id, ...env });
+        this.post('escrow', { to: deputy.id, ...env });
       }
       if (['talks', 'sign', 'plenary'].includes(S.phase)) {
         for (const p of waitingFor(this.G, S)) {
