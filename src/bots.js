@@ -222,9 +222,11 @@ export function decide(G, S, ctx) {
         if (made >= Math.min(L.proposals, G.agenda.per_power)) break;
         cmds.push({ t: 'propose', p, clauses: d.clauses });
         made++;
-        // Tell human signers, and (sometimes) overstate one's interest: a little bluff.
+        // Tell human signers of its first draft, and (sometimes) overstate one's interest: a
+        // little bluff. One letter a session at most to each person, so the post stays readable.
         for (const q of signersOf(G, d.clauses)) {
-          if (q === p || S.seats[q] !== 'human') continue;
+          if (made > 1 || q === p || S.seats[q] !== 'human' || letters.some((l) => l.to[0] === q)) continue;
+          if (guess(G, S, ctx, q, d.clauses) > 4 && rand(st) < 0.5) continue;
           const bluff = rand(st) < L.bluff;
           letters.push({ to: [q], kind: 'offer', body: { offer: d.clauses, template: bluff ? 'bot.insist' : 'bot.propose', bluff } });
         }

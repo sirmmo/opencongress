@@ -296,7 +296,14 @@ export class OnlineCongress {
           const side = this.priv[p];
           const { cmds, letters } = decide(this.G, S, { p, hand: side.hand, intel: side.intel, inbox: side.inbox, promised: side.promised, received: side.received });
           for (const c of cmds) this.command(c);
-          for (const l of letters) await this.letter(p, l.to, l.kind, l.body);
+          for (const l of letters) {
+            // A model may write the letter's words (never its terms): see src/envoy.js.
+            if (this.opts.voice && S.seats[l.to[0]] === 'human') {
+              const text = await this.opts.voice(S, { from: p, to: l.to[0], kind: l.kind, body: l.body, lang: this.opts.lang || this.G.language }).catch(() => null);
+              if (text) l.body = { ...l.body, text, voiced: true };
+            }
+            await this.letter(p, l.to, l.kind, l.body);
+          }
           if (S.phase !== 'plenary') this.command({ t: 'done', p });
         }
       }
