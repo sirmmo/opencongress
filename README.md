@@ -8,7 +8,8 @@ powers, lands, issues, clauses, objectives, events and texts are a scenario fold
 scripts.
 
 The first game: **[Plenipotentiaries](https://ingmmo.com/plenipotentiaries/)** ([sirmmo/plenipotentiaries](https://github.com/sirmmo/plenipotentiaries)),
-at the Congress of Vienna (1814–15) and the Peace of Lodi (1454–55).
+with six congresses from Westphalia (1648) to Paris (1919).
+Documentation: **[ingmmo.com/opencongress](https://ingmmo.com/opencongress/)** (built from `docs/`).
 
 ## What it is
 
@@ -33,6 +34,9 @@ at the Congress of Vienna (1814–15) and the Peace of Lodi (1454–55).
 - **Influence**, each a toggle: favours owed and called in, gifts (that may become scandals),
   dynastic marriages, spies and intercepted letters (hints about others' objectives), public opinion
   at home (which limits what an envoy may concede), balls, precedence, mediators, mobilisation.
+- **Powers not at the table** (`seated = false`, Germany at Paris in 1919) receive the treaty at the
+  end and accept or refuse it by how much they lose; **measured aims** (`measure = "peace"`, an honest
+  broker's; `"progress"`, a mediator's); **two venues** (Münster and Osnabrück) for one treaty.
 - **Promises** bind no one, as in life, but each is committed by a hash in the public record: the
   recipient can later prove a broken one, at a reputation cost to the promiser everyone sees.
 - **The score**: the share of your objectives' weight in the treaty, a **durable-peace bonus** for
@@ -88,6 +92,7 @@ it, with no change to the server:
 | `relay/` | the envoy relay, its Dockerfile, a mock of OpenRouter for tests |
 | `tests/` | rules, scoring, war, events, bots, replays, secrecy over a stand-in relay (`tests/mock-relay.mjs`), the relay |
 | `tools/` | `check.mjs` (load a scenario), `simulate.mjs` (bot congresses), `schema.mjs` (write the JSON Schema) |
+| `docs/` | the documentation site: `build.mjs`, `template.html`, `style.css`, `pages/`, `fonts/` (`cd docs && npm ci && node build.mjs` → `_site/`) |
 
 ## Use
 

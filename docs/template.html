@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="OpenCongress: an engine for games about the diplomacy at the end of a war. Powers with secret objectives, packages of clauses, signatures, a war clock, influence, rule-based bots and optional language-model envoys, hot seat and online play with sealed letters; scenarios as TOML data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%232b2118'/%3E%3Crect x='5' y='11' width='22' height='10' rx='3' fill='%232f5a4c'/%3E%3Ccircle cx='8' cy='7' r='2.4' fill='%23c9a36a'/%3E%3Ccircle cx='16' cy='7' r='2.4' fill='%23c9a36a'/%3E%3Ccircle cx='24' cy='7' r='2.4' fill='%23c9a36a'/%3E%3Ccircle cx='8' cy='25' r='2.4' fill='%23c9a36a'/%3E%3Ccircle cx='16' cy='25' r='2.4' fill='%23c9a36a'/%3E%3Ccircle cx='24' cy='25' r='2.4' fill='%23c9a36a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="{{page}}">
+<header class="masthead">
+  <div class="ears">
+    <span>An engine for peace-congress games</span>
+    <span>Version {{version}} · GPL-3.0-or-later</span>
+  </div>
+  <a class="title" href="./">Open<span>Congress</span></a>
+  <nav class="nav">{{nav}}</nav>
+</header>
+<div class="layout">
+  <aside class="toc">
+    <details open>
+      <summary>On this page</summary>
+      {{contents}}
+    </details>
+  </aside>
+  <main>
+    {{content}}
+    <p class="next-page">{{next}}</p>
+    <footer>
+      <a href="{{repo}}">sirmmo/opencongress</a> · GPL-3.0-or-later · the first game:
+      <a href="https://ingmmo.com/plenipotentiaries/">Plenipotentiaries</a> · built by <code>docs/build.mjs</code> from <code>docs/pages/</code>
+    </footer>
+  </main>
+</div>
+<script>
+  const links = [...document.querySelectorAll('.toc a')];
+  const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.classList.toggle('here', a === byId.get(e.target.id)));
+  }, { rootMargin: '0px 0px -75% 0px' });
+  document.querySelectorAll('main h2[id], main h3[id]').forEach((h) => seen.observe(h));
+  const toc = document.querySelector('.toc details');
+  const narrow = matchMedia('(max-width: 960px)');
+  if (narrow.matches) toc.open = false;
+  toc.querySelector('summary').addEventListener('click', (e) => { if (!narrow.matches) e.preventDefault(); });
+  links.forEach((a) => a.addEventListener('click', () => { if (narrow.matches) toc.open = false; }));
+  if (!links.length) document.querySelector('.toc').hidden = true;
+</script>
+</body>
+</html>
